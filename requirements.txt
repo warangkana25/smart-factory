@@ -1,0 +1,5 @@
+mysql_connector_repackaged==0.3.1
+numpy==1.25.2
+pyModbusTCP==0.2.0
+pyModbusTCP==0.3.0
+Requests==2.32.5
