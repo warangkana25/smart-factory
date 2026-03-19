@@ -2,6 +2,7 @@ import socket
 import time
 import requests
 import mysql.connector
+from datetime import datetime
 
 HOST = "192.168.9.15"
 PORT = 9999
@@ -51,10 +52,12 @@ def SendToMySQL249(weight):
         timestamp = time.strftime("%Y%m%d%H%M%S")
         con_mysql = mysql.connector.connect(
             host="192.168.8.248",
-            port="3308",
-            user="Weigher",
-            password="weigher2026",
-            database="weigher"
+            port=3306,
+            # user="Weigher",
+            # password="weigher2026",
+            user="weigher2026",
+            password="Weigher2026",
+            database="as400con"
         )
         cur_mysql = con_mysql.cursor()
         sql_mysql = "INSERT INTO weigher (weight, time) VALUES (%s, %s)"
@@ -69,7 +72,8 @@ def SendToMySQL249(weight):
 
 def SendToMySQL250(weight):
     try:
-        timestamp = time.strftime("%Y%m%d%H%M%S")
+        time_now = datetime.now()
+        time = time.strftime("%Y%m%d%H%M%S")
         con_mysql = mysql.connector.connect(
             host="192.168.8.250",
             port="3308",
@@ -78,9 +82,9 @@ def SendToMySQL250(weight):
             database="as400con"
         )
         cur_mysql = con_mysql.cursor()
-        sql_mysql = "INSERT INTO weigher (weight, time) VALUES (%s, %s)"
-        print('data 250 =>', weight, timestamp)
-        cur_mysql.execute(sql_mysql, (weight, timestamp))
+        sql_mysql = "INSERT INTO weigher (weight, time, timestamp, processed) VALUES (%s, %s, %s, %s)"
+        print('data 250 =>', weight, time, time_now)
+        cur_mysql.execute(sql_mysql, (weight, time, time_now, 0))
         con_mysql.commit()
         cur_mysql.close()
         con_mysql.close()
@@ -88,19 +92,32 @@ def SendToMySQL250(weight):
     except mysql.connector.Error as err:
         print(f"Error: {err}")
 
+# def SendToServer_WSC(wsc):
+#     SEND_wsc = {}
+#     PARAM_wsc = {}
+#     wsc = wsc
+#     if wsc != '0' and wsc != '00' and wsc != '00.000' :
+#         null = ""
+#         PARAM_wsc = {'code': 'WSC01','value': wsc}
+#         SEND_wsc = requests.get(url = URL, params = PARAM_wsc)
+#         SendToMySQL249(wsc)
+#         # SendToMySQL250(wsc)
+#         dict_wsc = SEND_wsc.status_code
+#         Logfile(date, PARAM_wsc, null, null)
+#         return dict_wsc
 def SendToServer_WSC(wsc):
-    SEND_wsc = {}
-    PARAM_wsc = {}
-    wsc = wsc
-    if wsc != '0' and wsc != '00' and wsc != '00.000' :
+    if wsc not in ['0', '00', '00.000']:
         null = ""
-        PARAM_wsc = {'code': 'WSC01','value': wsc}
-        SEND_wsc = requests.get(url = URL, params = PARAM_wsc)
+        PARAM_wsc = {'code': 'WSC01', 'value': wsc}
+        response = requests.get(url=URL, params=PARAM_wsc)
+
         SendToMySQL249(wsc)
-        SendToMySQL250(wsc)
-        dict_wsc = SEND_wsc.status_code
         Logfile(date, PARAM_wsc, null, null)
-        return dict_wsc
+
+        try:
+            return response.json()
+        except:
+            return {"status": response.status_code}
 
 while 1:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -126,8 +143,9 @@ while 1:
             # s.sendall(b'Hello, world')
             null = ""
             print('connect')
-            data = s.recv(1024).decode('ascii')
-            # data = "$09.973\n\r"
+            # data = s.recv(1024).decode('ascii')
+
+            data = "$01.973\n\r"
             # data = "0"
             # data = "Start Uar"
             reg_data = data
