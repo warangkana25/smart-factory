@@ -77,7 +77,7 @@ def SendToServer_WSC(wsc):
     PARAM_wsc = {'code': 'WSC01', 'value': wsc}
     try:
         response = requests.get(url=URL, params=PARAM_wsc, timeout=10)
-        SendToMySQL249(wsc)
+        # SendToMySQL249(wsc)
         Logfile(date, PARAM_wsc, null, null)
         try:
             return response.json()
